@@ -25,7 +25,10 @@ def create_model(model_name: str, random_seed: int) -> ClassifierMixin:
 
 def build_pipeline(model_name: str, random_seed: int) -> Pipeline:
     """Put preprocessing and the model in one Pipeline, saved and loaded as one artifact."""
-    steps = [*build_preprocessing_steps(model_name), ("model", create_model(model_name, random_seed))]
+    steps = [
+        *build_preprocessing_steps(model_name),
+        ("model", create_model(model_name, random_seed)),
+    ]
     return Pipeline(steps)
 
 

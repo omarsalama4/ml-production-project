@@ -38,7 +38,9 @@ def main(argv: list[str] | None = None) -> int:
             logger.info("Classification report:\n%s", result.report)
         else:
             for i, row in enumerate(run_prediction(settings, args.input), start=1):
-                logger.info("Row %d: %s (probability %.4f)", i, row["prediction"], row["probability"])
+                logger.info(
+                    "Row %d: %s (probability %.4f)", i, row["prediction"], row["probability"]
+                )
     except (ConfigError, ModelNotFoundError, InvalidInputError, FileNotFoundError) as exc:
         # Expected failures: say what went wrong and exit with an error code.
         logger.error("%s", exc)

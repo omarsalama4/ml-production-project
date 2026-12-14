@@ -30,7 +30,9 @@ def run_training(settings: Settings) -> EvaluationResult:
     dataset = load_dataset()
     describe_dataset(dataset)
     split = split_dataset(dataset, settings.test_size, settings.random_seed)
-    pipeline = train_pipeline(split.X_train, split.y_train, settings.model_name, settings.random_seed)
+    pipeline = train_pipeline(
+        split.X_train, split.y_train, settings.model_name, settings.random_seed
+    )
     result = evaluate_pipeline(pipeline, split.X_test, split.y_test, dataset.class_names)
     save_pipeline(
         pipeline,
