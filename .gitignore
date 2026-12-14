@@ -1,0 +1,23 @@
+# Virtual environment
+.venv/
+
+# Secrets and local settings
+.env
+
+# Python caches
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Trained model artifacts (recreate them with `uv run python run.py train`)
+models/*.joblib
+
+# Logs and editor files
+logs/
+*.log
+.vscode/
+.DS_Store
