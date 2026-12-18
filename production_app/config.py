@@ -27,6 +27,8 @@ class Settings:
     test_size: float
     random_seed: int
     model_name: str
+    api_host: str
+    api_port: int
 
 
 def _resolve_path(value: str) -> Path:
@@ -51,6 +53,16 @@ def _parse_seed(value: str) -> int:
         raise ConfigError(f"RANDOM_SEED must be a whole number, got {value!r}") from exc
 
 
+def _parse_port(value: str) -> int:
+    try:
+        port = int(value)
+    except ValueError as exc:
+        raise ConfigError(f"API_PORT must be a whole number, got {value!r}") from exc
+    if not 1 <= port <= 65535:
+        raise ConfigError(f"API_PORT must be between 1 and 65535, got {port}")
+    return port
+
+
 def load_settings() -> Settings:
     """Read the settings from the environment, using the .env file if there is one."""
     load_dotenv(PROJECT_ROOT / ".env")
@@ -70,4 +82,6 @@ def load_settings() -> Settings:
         test_size=_parse_test_size(os.getenv("TEST_SIZE", "0.2")),
         random_seed=_parse_seed(os.getenv("RANDOM_SEED", "42")),
         model_name=model_name,
+        api_host=os.getenv("API_HOST", "127.0.0.1"),
+        api_port=_parse_port(os.getenv("API_PORT", "8000")),
     )
