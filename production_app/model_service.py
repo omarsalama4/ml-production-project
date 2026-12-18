@@ -22,6 +22,13 @@ class InvalidInputError(ValueError):
     """The input to predict on does not match the features the model was trained on."""
 
 
+class ModelLoadError(RuntimeError):
+    """The saved file exists but is not a usable pipeline artifact."""
+
+
+REQUIRED_ARTIFACT_KEYS = ("pipeline", "feature_names", "class_names", "model_name")
+
+
 def save_pipeline(pipeline: Pipeline, path: Path, metadata: dict[str, Any]) -> Path:
     """Save the Pipeline together with the feature and class names it needs at prediction time."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -35,9 +42,23 @@ def load_pipeline(path: Path) -> dict[str, Any]:
     if not path.exists():
         logger.error("No saved model at %s", path)
         raise ModelNotFoundError(f"No saved model at {path}. Train it first: python run.py train")
-    artifact = joblib.load(path)
+    # joblib uses pickle: only load artifacts this project created (trusted files).
+    try:
+        artifact = joblib.load(path)
+    except Exception as exc:  # a truncated or foreign file can fail in many ways
+        logger.error("Could not read the saved model at %s: %s", path, exc)
+        raise ModelLoadError(f"Could not read the saved model at {path}") from exc
+    if not isinstance(artifact, dict) or any(k not in artifact for k in REQUIRED_ARTIFACT_KEYS):
+        logger.error("The file at %s is not a pipeline artifact saved by this project", path)
+        raise ModelLoadError(f"The file at {path} is not a pipeline artifact saved by this project")
     logger.info("Loaded pipeline from %s", path)
     return artifact
+
+
+def check_feature_names(artifact: dict[str, Any], expected: list[str]) -> None:
+    """Make sure the saved pipeline was trained on the features a caller will send."""
+    if list(artifact["feature_names"]) != list(expected):
+        raise ModelLoadError("The saved model expects different features than the API schema")
 
 
 def validate_input(records: pd.DataFrame, feature_names: list[str]) -> pd.DataFrame:
@@ -62,6 +83,7 @@ def predict(artifact: dict[str, Any], records: pd.DataFrame) -> list[dict[str, A
     probabilities = pipeline.predict_proba(features)
     results = [
         {
+            "class_index": int(label),
             "prediction": class_names[int(label)],
             "probability": round(float(probs[int(label)]), 4),
         }
@@ -69,3 +91,9 @@ def predict(artifact: dict[str, Any], records: pd.DataFrame) -> list[dict[str, A
     ]
     logger.info("Predicted %d row(s): %s", len(results), [r["prediction"] for r in results])
     return results
+
+
+def predict_one(artifact: dict[str, Any], record: dict[str, float]) -> dict[str, Any]:
+    """Predict for a single observation given as {feature name: value}. Used by the API."""
+    result = predict(artifact, pd.DataFrame([record]))[0]
+    return {**result, "model_name": artifact["model_name"]}
